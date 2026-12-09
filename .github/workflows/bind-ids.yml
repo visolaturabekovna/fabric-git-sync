@@ -1,0 +1,37 @@
+name: Bind environment IDs
+
+on:
+  push:
+    branches: [test, main]           # runs right after a PR is merged
+    paths: ["fabric/**", ".github/bindings.yml"]
+
+jobs:
+  bind:
+    runs-on: ubuntu-latest
+    environment: binding             # deploy key is only available on test/main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ssh-key: ${{ secrets.BIND_DEPLOY_KEY }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install pyyaml
+
+      - name: Replace IDs using bindings.yml + GitHub variables
+        env:
+          GH_VARS: ${{ toJSON(vars) }}   # all repository variables as JSON
+        run: python .github/scripts/bind_ids.py "${{ github.ref_name }}"
+
+      - name: Commit and push if anything changed
+        run: |
+          if git diff --quiet; then
+            echo "Already bound — nothing to do."
+            exit 0
+          fi
+          git config user.name  "bind-ids-bot"
+          git config user.email "bind-ids-bot@users.noreply.github.com"
+          git commit -am "Bind ${{ github.ref_name }} IDs [skip ci]"
+          git push
