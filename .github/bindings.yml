@@ -1,0 +1,6 @@
+# Logical names only. Values live in GitHub repository variables:
+#   DEV_<NAME>, TEST_<NAME>, PROD_<NAME>
+# To add a lakehouse/warehouse: add its name here + create the 3 variables.
+items:
+  - WS_ID
+  - LH_NEW_ID
